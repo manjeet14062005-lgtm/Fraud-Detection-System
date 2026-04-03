@@ -1,0 +1,73 @@
+# docker-compose.yml
+# ─────────────────────────────────────────────────────────────
+# Fraud Detection System — Full Stack
+#
+# Services:
+#   fraud-api        FastAPI REST backend  (port 8000)
+#   fraud-dashboard  Streamlit UI          (port 8501)
+#   fraud-pipeline   One-shot training run
+#
+# Usage:
+#   docker compose up -d fraud-api fraud-dashboard
+#   docker compose run fraud-pipeline
+#   docker compose down
+# ─────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+x-common: &common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file: .env
+  volumes:
+    - ./data:/app/data
+    - ./models/saved:/app/models/saved
+    - ./outputs:/app/outputs
+    - ./logs:/app/logs
+  restart: unless-stopped
+
+services:
+
+  # ── Training pipeline (run once) ───────────────────────────
+  fraud-pipeline:
+    <<: *common
+    container_name: fraud-pipeline
+    command: ["pipeline", "--quick"]
+    restart: "no"
+    profiles: ["training"]
+
+  # ── FastAPI backend ────────────────────────────────────────
+  fraud-api:
+    <<: *common
+    container_name: fraud-api
+    command: ["api"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      fraud-pipeline:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    profiles: ["production", "default"]
+
+  # ── Streamlit dashboard ────────────────────────────────────
+  fraud-dashboard:
+    <<: *common
+    container_name: fraud-dashboard
+    command: ["dashboard"]
+    ports:
+      - "8501:8501"
+    depends_on:
+      - fraud-api
+    profiles: ["production", "default"]
+
+volumes:
+  data:
+  models:
+  outputs:
+  logs:

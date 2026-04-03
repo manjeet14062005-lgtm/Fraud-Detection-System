@@ -1,0 +1,5 @@
+Model,Precision,Recall,F1,ROC-AUC
+random_forest,0.9967,1.0,0.9983,1.0
+logistic_regression,0.9868,1.0,0.9934,1.0
+xgboost,0.995,1.0,0.9975,1.0
+isolation_forest,0.9965,0.9533,0.9744,0.9999
